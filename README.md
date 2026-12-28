@@ -15,7 +15,7 @@
 > **Tested in:** Azure Log Analytics, with synthetic events<br>
 > **How this is measured:** [METHOD.md](METHOD.md)
 
-🧭 **Not sure where to start?** Read the [device code guide](docs/device-code-registration.md), then [run its test](#usage).
+🧭 **Not sure where to start?** Open the [interactive page](https://dakotab75.github.io/Microsoft-Sentinel-KQL-Detections/) (in Spanish) to see each attack, copy a query and follow the response steps. It also works offline.
 
 > [!IMPORTANT]
 > These rules have not run against real attack telemetry yet. Test and tune them in your own workspace before using them in production.
@@ -125,6 +125,8 @@ The first line of the test file states the rows you should get.
 
 ## Learn more
 
+- [Interactive page](https://dakotab75.github.io/Microsoft-Sentinel-KQL-Detections/), in Spanish: the rules, their tests and response checklists
+- [Technical note](docs/nota-device-code.md), in Spanish: detecting device code abuse in Entra ID
 - [METHOD.md](METHOD.md): how the results are measured, and what they do not prove
 - [Lab guide](docs/lab.md): how to test the rules with a simulated attack in your own tenant
 - [Detection guides](docs/): the attack, investigation, response and blind spots of each rule
@@ -136,6 +138,8 @@ The first line of the test file states the rows you should get.
 - [ ] **Next:** validation in a live Sentinel workspace
 
 ## Contribute
+
+New contributors are welcome. Pick a [good first issue](https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections/labels/good%20first%20issue) and read [CONTRIBUTING.md](CONTRIBUTING.md). You can run the tests without a Sentinel workspace.
 
 Found a false positive or a missed case? [Open an issue](https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections/issues) with the rule name and an example event. Remove real names, IPs and tenant IDs first.
 

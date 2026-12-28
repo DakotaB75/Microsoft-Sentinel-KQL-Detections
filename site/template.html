@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Detecciones para Sentinel</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Cinco reglas de Microsoft Sentinel listas para copiar, con prueba, guía de investigación y respuesta. Funciona sin internet.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dos señales débiles pueden ser un ataque">
+<meta property="og:description" content="Cinco reglas de Microsoft Sentinel con pruebas, guías de investigación y respuesta.">
+<meta property="og:url" content="https://dakotab75.github.io/Microsoft-Sentinel-KQL-Detections/">
+<meta property="og:image" content="https://dakotab75.github.io/Microsoft-Sentinel-KQL-Detections/images/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8f1f8);--soft:light-dark(#e6f4fc,#13263b);--sky:light-dark(#4fb3e8,#17496b);--on:light-dark(#10223a,#f2f8fc);--line:light-dark(#b9d3e3,#2f4a63);--dim:light-dark(#44586e,#a9bccd);--hot:#ff7a1a;--link:light-dark(#07598a,#7cc8f2)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.band>*{max-width:1160px;margin-inline:auto}
+h1,h2,h3{line-height:1.12;margin:0 0 .5em;text-wrap:balance}h1{font-size:clamp(32px,5vw,50px);font-weight:650;letter-spacing:-.02em}h2{font-size:clamp(26px,3.4vw,36px);font-weight:650}h3{font-size:20px;margin-top:1.5em}
+p{margin:0 0 1em;max-width:68ch}a{color:var(--link)}
+.sky{background:var(--sky);color:var(--on)}.sky a{color:inherit}
+nav{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:clamp(24px,4vw,48px)!important}nav a{padding:10px 0;font-weight:600}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.lead{font-size:19px}
+.card{background:var(--bg);color:var(--ink);border-radius:18px;padding:clamp(18px,2.6vw,30px)}
+label,legend{font-weight:600}
+select,textarea,button{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:9px 14px}
+select,textarea{width:100%;display:block;margin-top:6px}
+button{cursor:pointer;font-weight:600}button:hover{border-color:var(--ink)}button.main{background:var(--hot);border-color:var(--hot);color:#10223a}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.track{position:relative;height:132px;margin:22px 0 4px}
+.win{position:absolute;left:25%;width:50%;top:50px;height:34px;background:var(--soft);border-radius:6px}
+.track::after{content:"";position:absolute;inset:66px 0 auto;height:2px;background:var(--ink)}
+.dot{position:absolute;z-index:1;top:52px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:15px}
+#db{background:var(--hot);color:#10223a}
+.tag{position:absolute;font-size:14px;line-height:1.3;width:46%}#ta{top:6px;left:25%;transform:translateX(-15px)}#tb{top:92px}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0}
+.verdict{font-size:22px;font-weight:650;margin:8px 0 2px}.small{font-size:14px;color:var(--dim);margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px 26px!important}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.work{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,3vw,44px);align-items:start}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+pre{overflow:auto;background:#0f2136;color:#e3eef7;border-radius:12px;padding:16px;margin:12px 0;font-size:13.5px;line-height:1.5;max-height:460px}
+code,pre{font-family:"Cascadia Code",Consolas,ui-monospace,Menlo,monospace}p code,li code,td code{font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:12px 0 0}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
+fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:18px;padding:0;margin-bottom:4px}
+.chk{display:flex;gap:12px;padding:9px 0;font-weight:400;cursor:pointer;border-bottom:1px solid var(--line)}.chk input{width:22px;height:22px;flex:none;margin:1px 0;accent-color:var(--hot)}
+.art{max-width:760px!important}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.nums{display:flex;flex-wrap:wrap;gap:20px 56px;margin-block:18px 26px!important}.nums b{display:block;font-size:clamp(34px,5vw,54px);line-height:1.05}
+#say{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:12px;font-weight:600;max-width:92vw;visibility:hidden}#say.on{visibility:visible}
+@media(max-width:820px){.hero,.work{grid-template-columns:minmax(0,1fr)}}
+@media print{nav,.acts,.tabs,#say,.track,input[type=range]{display:none}pre{max-height:none;white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<header class="band sky">
+<nav aria-label="Secciones"><a href="#reglas">Reglas</a><a href="#nota">Nota técnica</a><a href="#pruebas">Pruebas y límites</a><a href="https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections">GitHub</a></nav>
+<div class="hero">
+<div>
+<h1>Dos señales débiles pueden ser un ataque</h1>
+<p class="lead">Cinco reglas de Microsoft Sentinel que unen dos pasos de un ataque en una sola alerta. Copiá la consulta, probala y seguí la guía cuando salte.</p>
+<p>Guardá esta página con Ctrl+S y usala sin internet. No envía ni guarda lo que escribas.</p>
+</div>
+<div class="card">
+<label for="pick">Elegí un ataque y mové el segundo paso</label><select id="pick"></select>
+<div class="track" aria-hidden="true"><div class="win"></div><span class="tag" id="ta"></span><span class="dot" style="left:25%">1</span><span class="dot" id="db">2</span><span class="tag" id="tb"></span></div>
+<input type="range" id="when" min="-50" max="150" value="30" aria-label="Momento del segundo paso">
+<div role="status"><p class="verdict" id="ver"></p><p class="small" id="why"></p></div>
+</div>
+</div>
+</header>
+<main>
+<section class="band" id="reglas">
+<h2>Usá las reglas</h2>
+<div class="tabs" id="tabs" role="group" aria-label="Reglas"></div>
+<div class="work">
+<div>
+<h3 id="name" style="margin-top:0"></h3><p id="atk"></p>
+<label for="gap">Tiempo máximo entre los dos pasos</label><select id="gap"></select>
+<p class="small" id="gapnote" style="margin-top:6px"></p>
+<div class="acts"><button class="main" id="cq">Copiar consulta</button><button id="ct">Copiar prueba con datos inventados</button></div>
+<p class="small" id="tnote"></p>
+<pre tabindex="0"><code id="q"></code></pre>
+<h3>Valores para crear la regla en Sentinel</h3><dl id="vals"></dl>
+</div>
+<div class="card" style="background:var(--soft)">
+<h3 style="margin-top:0">Cuando salta la alerta</h3>
+<form id="case"></form>
+<label for="obs">Notas del caso</label><textarea id="obs" rows="4" placeholder="Qué encontraste y qué decidiste"></textarea>
+<div class="acts"><button class="main" id="cc">Copiar informe</button><button id="cl">Empezar de nuevo</button></div>
+<p class="small">El informe se copia como texto para pegarlo en el ticket. Si recargás la página, se borra.</p>
+<h3>Para prevenir</h3><p id="prev"></p><h3>Falsos positivos posibles</h3><p id="noise"></p><h3>Lo que no detecta</h3><p id="miss" style="margin:0"></p>
+</div>
+</div>
+</section>
+<article class="band" style="background:var(--soft)"><div class="art">
+<!--NOTE-->
+</div></article>
+<section class="band" id="pruebas">
+<h2>Pasaron las pruebas, pero falta un entorno real</h2>
+<div class="nums"><div><b>10 de 10</b>ataques simulados detectados</div><div><b>18 de 18</b>casos parecidos sin alerta</div><div><b>0 de 5</b>reglas validadas en un Sentinel real</div></div>
+<p>Las consultas se ejecutaron en Azure Log Analytics con eventos inventados. También corrieron sin errores sobre las tablas reales del entorno de demostración de Microsoft.</p>
+<p>Los casos se escribieron junto con las reglas, así que no miden cuántos falsos positivos habría en una organización. Probá y ajustá cada regla antes de usarla en producción.</p>
+<p><a href="https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections/blob/main/METHOD.md">Cómo se midió cada resultado</a></p>
+</section>
+</main>
+<footer class="band sky"><p style="margin-bottom:0">Proyecto abierto de <a href="https://github.com/DakotaB75">DakotaB75</a>, con licencia MIT. Independiente de Microsoft. Actualizado el 28 de diciembre de 2026.</p></footer>
+<div id="say" role="status"></div>
+<script>
+{
+const R=/*RULES*/[],$=i=>document.getElementById(i);let r=R[0],gap=r.gap,timer;
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dur=m=>{m=Math.round(m);if(m<60)return m+' min';const h=Math.floor(m/60),x=m%60;return h+' h'+(x?' '+x+' min':'')};
+const look=()=>Math.max(gap+2,r.lookback);
+const query=()=>gap===r.gap?r.query:r.query.replace(/let maxGap = \d+h;/,`let maxGap = ${gap}h;`).replace(/let lookback = \d+h;/,`let lookback = ${look()}h;`);
+const period=()=>r.period==='14d'||gap===r.gap?r.period:look()+'h';
+function say(t){$('say').textContent=t;$('say').className='on';clearTimeout(timer);timer=setTimeout(()=>$('say').className='',2200)}
+async function copy(t,msg){
+  let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
+  say(ok?msg:'No se pudo copiar. Seleccioná el texto a mano.');
+}
+function sim(){
+  const v=+$('when').value,m=v/100*gap*60,left=25+v/2,ok=v>=0&&v<=100;
+  $('db').style.left=left+'%';const t=$('tb').style;
+  t.left=left>50?'auto':left+'%';t.right=left>50?100-left+'%':'auto';t.textAlign=left>50?'right':'left';t.transform=`translateX(${left>50?15:-15}px)`;
+  $('ver').textContent=ok?'Alerta':'Silencio';
+  $('why').textContent=v<0?`El segundo paso ocurre ${dur(-m)} antes del primero. El orden no coincide con el ataque.`:ok?`El segundo paso ocurre ${dur(m)} después del primero, dentro del máximo de ${gap} h.`:`Pasaron ${dur(m)}, más que el máximo de ${gap} h.`;
+  $('when').setAttribute('aria-valuetext',$('why').textContent);
+}
+function draw(){
+  $('q').textContent=query();$('gap').value=gap;
+  $('gapnote').textContent=gap===r.gap?'Es el valor que se probó.':`El valor probado es ${r.gap} h. Con otro valor, volvé a probar la regla.`;
+  $('vals').innerHTML=[['Gravedad',r.severity],['Frecuencia',r.freq],['Período de datos',period()],['Umbral','Más de 0 resultados'],['Tácticas',r.tactics.join(', ')],['Técnicas',r.techniques.join(', ')],['Tablas',r.tables.join(', ')],['Entidades',r.entities.join('; ')]].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+  sim();
+}
+function choose(id){
+  r=R.find(x=>x.id===id);gap=r.gap;$('pick').value=id;
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.id===id);
+  $('ta').textContent=r.a;$('tb').textContent=r.b;$('name').textContent=r.nombre;$('atk').textContent=r.ataque;
+  $('gap').innerHTML=r.gaps.map(g=>`<option value="${g}">${g} h${g===r.gap?' (probado)':''}</option>`).join('');
+  $('tnote').textContent=`La prueba usa la regla original y ${r.casos} casos. Pegala en el entorno de demostración de Log Analytics (aka.ms/lademo). Tienen que aparecer solo ${r.esperado}.`;
+  const box=(t,n,l)=>`<fieldset><legend>${t}</legend>${l.map((x,i)=>`<label class="chk" for="${n}${i}"><input type="checkbox" id="${n}${i}">${esc(x)}</label>`).join('')}</fieldset>`;
+  $('case').innerHTML=box('Investigar','inv',r.investigar)+box('Responder','res',r.responder);$('obs').value='';
+  $('prev').textContent=r.prevenir;$('noise').textContent=r.ruido;$('miss').textContent=r.noVe;draw();
+}
+const busy=()=>$('obs').value.trim()||$('case').querySelector(':checked');
+const go=id=>{if(id===r.id)return;if(busy()&&!confirm('Vas a perder las notas de este caso. ¿Cambiar de regla?')){$('pick').value=r.id;return}choose(id)};
+$('pick').innerHTML=R.map(x=>`<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
+$('tabs').innerHTML=R.map(x=>`<button data-id="${x.id}">${esc(x.corto)}</button>`).join('');
+$('pick').onchange=e=>go(e.target.value);$('tabs').onclick=e=>e.target.dataset.id&&go(e.target.dataset.id);
+$('when').oninput=sim;$('gap').onchange=e=>{gap=+e.target.value;draw()};$('case').onsubmit=e=>e.preventDefault();
+$('cq').onclick=()=>copy(query(),'Consulta copiada');
+$('ct').onclick=()=>copy(r.test+'\n'+r.query,'Prueba copiada');
+$('cl').onclick=()=>{if(!busy()||confirm('¿Borrar las notas de este caso?'))choose(r.id)};
+$('cc').onclick=()=>{
+  const part=(t,n,l)=>`## ${t}\n`+l.map((x,i)=>`- [${$(n+i).checked?'x':' '}] ${x}`).join('\n');
+  copy(`# ${r.nombre}\n\nFecha del informe: ${new Date().toLocaleString('es-AR')}\nTécnicas ATT&CK: ${r.techniques.join(', ')}\n\n${part('Investigación','inv',r.investigar)}\n\n${part('Respuesta','res',r.responder)}\n\n## Notas\n${$('obs').value.trim()||'Sin notas.'}\n`,'Informe copiado');
+};
+choose(r.id);
+}
+</script>
+</body>
+</html>
