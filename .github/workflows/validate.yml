@@ -1,0 +1,12 @@
+name: Validate rules
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check rule structure
+        shell: pwsh
+        run: ./tests/Test-Rules.ps1

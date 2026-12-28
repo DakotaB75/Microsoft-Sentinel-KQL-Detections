@@ -1,0 +1,71 @@
+id: c5d1e6b3-0f4a-4b7c-a2d8-7e93f1a604bc
+name: Global Administrator elevated Azure access then granted a privileged role
+description: |
+  Detects a user elevating to User Access Administrator at root scope and then, within 24 hours, creating a privileged Azure role assignment.
+  This is the path from control of Entra ID to control of every Azure subscription in the tenant.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 26h
+triggerOperator: gt
+triggerThreshold: 0
+status: Available
+tactics:
+  - PrivilegeEscalation
+  - Persistence
+relevantTechniques:
+  - T1098.003
+query: |
+  let runWindow = 1h;
+  let lookback = 26h;
+  let maxGap = 24h;
+  let privilegedRoles = datatable(RoleId:string, RoleName:string) [
+    "8e3af657-a8ff-443c-a75c-2fe8c4bcb635", "Owner",
+    "b24988ac-6180-42a0-ab88-20f7382dd24c", "Contributor",
+    "18d7d88d-d35e-4fb5-a5c3-7773c20a72d9", "User Access Administrator",
+    "f58310d9-a9f6-439a-9e8d-f62e7b41a168", "Role Based Access Control Administrator"
+  ];
+  let elevations = AuditLogs
+    | where TimeGenerated > ago(lookback)
+    | where OperationName has "elevated their access to User Access Administrator" or ActivityDisplayName has "elevated their access to User Access Administrator"
+    | where Result =~ "success"
+    | project ElevationTime = TimeGenerated, ElevationIngested = coalesce(ingestion_time(), TimeGenerated), Actor = tolower(tostring(InitiatedBy.user.userPrincipalName)), ElevationIP = tostring(InitiatedBy.user.ipAddress)
+    | where isnotempty(Actor);
+  let assignments = AzureActivity
+    | where TimeGenerated > ago(lookback)
+    | where OperationNameValue =~ "Microsoft.Authorization/roleAssignments/write"
+    | extend RequestBody = tostring(parse_json(Properties).requestbody)
+    // The role is in the start event and the outcome is in the end event, so group them
+    | summarize AssignmentTime = min(TimeGenerated), AssignmentIngested = max(coalesce(ingestion_time(), TimeGenerated)), Succeeded = countif(ActivityStatusValue in~ ("Success", "Succeeded")), RequestBody = take_anyif(RequestBody, isnotempty(RequestBody)), AssignmentIP = take_any(CallerIpAddress), AssignmentId = take_any(_ResourceId) by CorrelationId, Actor = tolower(Caller)
+    | where Succeeded > 0
+    | extend RoleId = tolower(extract(@"(?i)roleDefinitions/([0-9a-f-]{36})", 1, RequestBody)), GrantedTo = extract(@"(?i)principalId\W+([0-9a-f-]{36})", 1, RequestBody)
+    | join kind=leftouter privilegedRoles on RoleId
+    // Keep assignments whose role could not be read instead of dropping them silently
+    | where isnotempty(RoleName) or isempty(RoleId)
+    | extend RoleName = iff(isempty(RoleId), "Unknown - check the assignment", RoleName);
+  elevations
+  | join kind=inner assignments on Actor
+  | where AssignmentTime between (ElevationTime .. (ElevationTime + maxGap))
+  // Alert in the run where the second of the two events arrives, whichever that is
+  | where max_of(ElevationIngested, AssignmentIngested) > ago(runWindow)
+  | summarize ElevationTime = max(ElevationTime), FirstAssignment = min(AssignmentTime), Roles = make_set(RoleName), GrantedTo = make_set(GrantedTo), Assignments = make_set(AssignmentId) by Actor, ElevationIP, AssignmentIP
+  | extend AccountName = tostring(split(Actor, "@")[0]), AccountUPNSuffix = tostring(split(Actor, "@")[1])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+      - identifier: UPNSuffix
+        columnName: AccountUPNSuffix
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: AssignmentIP
+version: 0.1.0
+kind: Scheduled

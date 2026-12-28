@@ -1,0 +1,18 @@
+// Expected: 2 rows, admin1 (Owner) and admin6 (Unknown)
+let AuditLogs = datatable(Min:int, Who:string) [
+  60, "admin1", 60, "admin2", 60, "admin4", 10, "admin5", 60, "admin6"
+] | extend TimeGenerated = now() - Min * 1m, OperationName = "User has elevated their access to User Access Administrator for their Azure Resources", ActivityDisplayName = "", Result = "success", InitiatedBy = bag_pack("user", bag_pack("userPrincipalName", strcat(Who, "@lab.test"), "ipAddress", "203.0.113.9"));
+let AzureActivity = datatable(Min:int, Who:string, ActivityStatusValue:string, Role:string) [
+  31, "admin1", "Start", "8e3af657-a8ff-443c-a75c-2fe8c4bcb635",
+  30, "admin1", "Success", "",
+  31, "admin2", "Start", "acdd72a7-3385-48ef-bd42-f606fba81ae7",
+  30, "admin2", "Success", "",
+  31, "admin3", "Start", "8e3af657-a8ff-443c-a75c-2fe8c4bcb635",
+  30, "admin3", "Success", "",
+  31, "admin4", "Start", "8e3af657-a8ff-443c-a75c-2fe8c4bcb635",
+  30, "admin4", "Failure", "",
+  31, "admin5", "Start", "8e3af657-a8ff-443c-a75c-2fe8c4bcb635",
+  30, "admin5", "Success", "",
+  30, "admin6", "Success", ""
+] | extend TimeGenerated = now() - Min * 1m, OperationNameValue = "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE", Caller = strcat(Who, "@lab.test"), CallerIpAddress = "203.0.113.9", CorrelationId = Who, _ResourceId = strcat("/subscriptions/lab/", Who)
+| extend Properties = iff(isempty(Role), "{}", tostring(bag_pack("requestbody", strcat('{"Properties":{"PrincipalId":"55555555-5555-5555-5555-555555555555","RoleDefinitionId":"/providers/Microsoft.Authorization/roleDefinitions/', Role, '"}}'))));

@@ -1,0 +1,17 @@
+// Expected: 2 rows, alice and bob
+let SigninLogs = datatable(Min:int, UserId:string, ResultType:string, AuthenticationProtocol:string) [
+  30, "alice", "0", "deviceCode",
+  30, "bob", "0", "deviceCode",
+  30, "carol", "0", "none",
+  30, "dave", "0", "deviceCode",
+  170, "eve", "0", "deviceCode",
+  30, "frank", "50126", "deviceCode"
+] | extend TimeGenerated = now() - Min * 1m, UserPrincipalName = strcat(UserId, "@lab.test"), IPAddress = "203.0.113.9", Location = "AR", AppDisplayName = "Azure CLI", ResourceDisplayName = "ARM", CorrelationId = UserId;
+let AuditLogs = datatable(Min:int, OperationName:string, Initiator:string, Target:string) [
+  20, "Add registered owner to device", "", "alice",
+  20, "Register device", "bob", "",
+  20, "Register device", "carol", "",
+  40, "Register device", "dave", "",
+  20, "Register device", "eve", "",
+  20, "Register device", "frank", ""
+] | extend TimeGenerated = now() - Min * 1m, Result = "success", InitiatedBy = bag_pack("user", bag_pack("id", Initiator)), TargetResources = pack_array(bag_pack("id", Target, "type", iff(isempty(Target), "Device", "User"), "displayName", "LAB-PC"));

@@ -1,0 +1,63 @@
+id: 3f0f5c0e-6a0b-4d7e-9a55-1c1c7e4b2d61
+name: Device code sign-in followed by device registration
+description: |
+  Detects a successful device code sign-in followed within one hour by a device being registered for the same user.
+  Attackers who phish a device code can register a device to turn a short-lived token into lasting access.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 4h
+triggerOperator: gt
+triggerThreshold: 0
+status: Available
+tactics:
+  - CredentialAccess
+  - Persistence
+relevantTechniques:
+  - T1528
+  - T1098.005
+query: |
+  let runWindow = 1h;
+  let lookback = 4h;
+  let maxGap = 1h;
+  let deviceCodeSignIns = SigninLogs
+    | where TimeGenerated > ago(lookback)
+    | where ResultType == "0"
+    | where AuthenticationProtocol =~ "deviceCode"
+    | project SignInTime = TimeGenerated, SignInIngested = coalesce(ingestion_time(), TimeGenerated), UserId = tolower(UserId), UserPrincipalName, SignInIP = IPAddress, Location, AppDisplayName, ResourceDisplayName, SignInCorrelationId = CorrelationId;
+  let registrations = AuditLogs
+    | where TimeGenerated > ago(lookback)
+    | where OperationName in~ ("Register device", "Add registered owner to device")
+    | where Result =~ "success"
+    // The user can be the initiator or one of the targets, depending on the operation
+    | mv-apply Target = TargetResources on (
+        summarize TargetUsers = make_set_if(tostring(Target.id), tostring(Target.type) =~ "User"), Targets = make_set(tostring(Target.displayName))
+      )
+    | extend UserIds = set_union(TargetUsers, pack_array(tostring(InitiatedBy.user.id)))
+    | mv-expand UserId = UserIds to typeof(string)
+    | where isnotempty(UserId)
+    | project RegistrationTime = TimeGenerated, RegistrationIngested = coalesce(ingestion_time(), TimeGenerated), UserId = tolower(UserId), RegistrationOperation = OperationName, Targets;
+  deviceCodeSignIns
+  | join kind=inner registrations on UserId
+  | where RegistrationTime between (SignInTime .. (SignInTime + maxGap))
+  // Alert in the run where the second of the two events arrives, whichever that is
+  | where max_of(SignInIngested, RegistrationIngested) > ago(runWindow)
+  | summarize SignInTime = max(SignInTime), RegistrationTime = min(RegistrationTime), Operations = make_set(RegistrationOperation), Targets = make_set(Targets), Apps = make_set(AppDisplayName), Resources = make_set(ResourceDisplayName) by UserId, UserPrincipalName, SignInIP, Location
+  | extend AccountName = tostring(split(UserPrincipalName, "@")[0]), AccountUPNSuffix = tostring(split(UserPrincipalName, "@")[1])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+      - identifier: UPNSuffix
+        columnName: AccountUPNSuffix
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SignInIP
+version: 0.1.0
+kind: Scheduled
