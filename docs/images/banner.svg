@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="Microsoft Sentinel KQL Detections. Two attack steps, one high-confidence alert.">
-  <rect width="1200" height="300" rx="16" fill="#0B1F33"/>
+  <rect width="1200" height="300" rx="16" fill="#06282F"/>
   <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
     <text x="60" y="118" font-size="46" font-weight="700" fill="#FFFFFF">Microsoft Sentinel</text>
     <text x="60" y="172" font-size="46" font-weight="700" fill="#FFFFFF">KQL Detections</text>
-    <text x="60" y="222" font-size="22" fill="#A9C7E3">Two attack steps. One alert worth investigating.</text>
+    <text x="60" y="222" font-size="22" fill="#CFE8E4">Two attack steps. One alert worth investigating.</text>
     <g font-size="18" font-weight="600" text-anchor="middle">
-      <rect x="720" y="62" width="180" height="60" rx="10" fill="#12385C" stroke="#4FA3E3" stroke-width="2"/>
+      <rect x="720" y="62" width="180" height="60" rx="10" fill="#0F4A50" stroke="#6FE3C8" stroke-width="2"/>
       <text x="810" y="98" fill="#FFFFFF">Attack step 1</text>
-      <rect x="720" y="178" width="180" height="60" rx="10" fill="#12385C" stroke="#4FA3E3" stroke-width="2"/>
+      <rect x="720" y="178" width="180" height="60" rx="10" fill="#0F4A50" stroke="#6FE3C8" stroke-width="2"/>
       <text x="810" y="214" fill="#FFFFFF">Attack step 2</text>
-      <rect x="980" y="120" width="160" height="60" rx="10" fill="#C4314B"/>
-      <text x="1060" y="156" fill="#FFFFFF">Alert</text>
+      <rect x="980" y="120" width="160" height="60" rx="10" fill="#FF7657"/>
+      <text x="1060" y="156" fill="#06282F">Alert</text>
     </g>
-    <g fill="none" stroke="#4FA3E3" stroke-width="3">
+    <g fill="none" stroke="#6FE3C8" stroke-width="3">
       <path d="M900 92 H940 V150 H980"/>
       <path d="M900 208 H940 V150"/>
     </g>

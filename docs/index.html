@@ -12,69 +12,96 @@
 <meta property="og:image" content="https://dakotab75.github.io/Microsoft-Sentinel-KQL-Detections/images/social.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8f1f8);--soft:light-dark(#e6f4fc,#13263b);--sky:light-dark(#4fb3e8,#17496b);--on:light-dark(#10223a,#f2f8fc);--line:light-dark(#b9d3e3,#2f4a63);--dim:light-dark(#44586e,#a9bccd);--hot:#ff7a1a;--link:light-dark(#07598a,#7cc8f2)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#061d22);--ink:light-dark(#0a2328,#e6f4f2);--soft:light-dark(#eef8f6,#0b2a30);--card:light-dark(#fff,#0f343b);--line:light-dark(#c3dcd8,#28535a);--dim:light-dark(#42595e,#a6c2c1);--deep:#06282f;--mint:#6fe3c8;--hot:#ff7657;--main:light-dark(#0b6363,#6fe3c8);--onmain:light-dark(#fff,#06282f);--link:light-dark(#0b6363,#7fe6cd);--sh:0 2px 4px #0a232812,0 10px 30px #0a23281a}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:20px}
+html{scroll-padding-top:96px;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
-.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.band>*{max-width:1160px;margin-inline:auto}
-h1,h2,h3{line-height:1.12;margin:0 0 .5em;text-wrap:balance}h1{font-size:clamp(32px,5vw,50px);font-weight:650;letter-spacing:-.02em}h2{font-size:clamp(26px,3.4vw,36px);font-weight:650}h3{font-size:20px;margin-top:1.5em}
-p{margin:0 0 1em;max-width:68ch}a{color:var(--link)}
-.sky{background:var(--sky);color:var(--on)}.sky a{color:inherit}
-nav{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:clamp(24px,4vw,48px)!important}nav a{padding:10px 0;font-weight:600}
-.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
-.lead{font-size:19px}
-.card{background:var(--bg);color:var(--ink);border-radius:18px;padding:clamp(18px,2.6vw,30px)}
+.band{padding:clamp(44px,6vw,92px) max(5vw,16px)}.band>*,.wrap{max-width:1200px;margin-inline:auto}
+.soft{background:var(--soft)}
+h1,h2,h3{line-height:1.14;margin:0 0 .5em;text-wrap:balance;font-weight:600}h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.022em}h2{font-size:clamp(27px,3.5vw,40px);letter-spacing:-.015em}h3{font-size:20px;margin-top:1.5em}
+p{margin:0 0 1em;max-width:68ch}a{color:var(--link)}.sub{font-size:18px;color:var(--dim);margin-bottom:30px!important}
+.top{padding:0 max(5vw,16px);background:var(--bg)}.top .wrap{display:flex;align-items:center;gap:10px 28px;min-height:68px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:11px;font-weight:650;font-size:18px;color:inherit;text-decoration:none;margin-right:auto}.logo svg{width:34px;height:34px;flex:none}
+.btn,button{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;color:inherit;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);padding:9px 18px;cursor:pointer;text-decoration:none}
+.btn:hover,button:hover{border-color:currentColor}.btn.main,button.main{background:var(--main);border-color:var(--main);color:var(--onmain)}
+.hero{position:relative;background:var(--deep);color:#f1fbf9;overflow:hidden;padding:0 max(5vw,16px)}
+.hero .wrap{position:relative;z-index:1;min-height:clamp(430px,44vw,560px);display:flex;flex-direction:column;justify-content:center;padding-block:56px 96px}
+.hero h1{max-width:13em}.hero p{font-size:19px;max-width:33em;color:#cfe8e4}
+.hero>svg{position:absolute;right:0;top:0;height:100%;width:62%;min-width:640px}
+.hero .btn{background:transparent;border-color:var(--mint);color:#f1fbf9}.hero .btn.main{background:var(--mint);color:var(--deep)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.bar{position:sticky;top:12px;z-index:5;margin:-34px max(5vw,16px) 0}
+.bar nav{max-width:1200px;margin-inline:auto;background:var(--card);border-radius:14px;box-shadow:var(--sh);display:flex;gap:4px;padding:8px 12px;overflow-x:auto;scrollbar-width:none}
+.bar a{flex:none;padding:11px 14px;font-weight:600;color:inherit;text-decoration:none;border-bottom:3px solid transparent}.bar a:hover,.bar a[aria-current]{border-color:var(--hot)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:22px}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:clamp(18px,2.6vw,30px)}
+.cards .card{padding:7px;display:flex;flex-direction:column}.cards .card>svg{width:100%;aspect-ratio:21/9;border-radius:13px;display:block;background:var(--deep)}
+.in{padding:18px 15px 15px;display:flex;flex-direction:column;flex:1}.in h3{margin:4px 0 .5em}.in p{color:var(--dim)}.cards .more{background:light-dark(#d9eeea,#174750);box-shadow:none;padding:32px;justify-content:center;align-items:flex-start}.area{font-size:14px;font-weight:600;color:var(--link)}.in button{margin-top:auto;align-self:flex-start}
+.two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(24px,5vw,72px);align-items:center}
 label,legend{font-weight:600}
-select,textarea,button{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:9px 14px}
-select,textarea{width:100%;display:block;margin-top:6px}
-button{cursor:pointer;font-weight:600}button:hover{border-color:var(--ink)}button.main{background:var(--hot);border-color:var(--hot);color:#10223a}
+select,textarea{font:inherit;color:inherit;width:100%;display:block;margin-top:6px;min-height:46px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);padding:9px 12px}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .track{position:relative;height:132px;margin:22px 0 4px}
-.win{position:absolute;left:25%;width:50%;top:50px;height:34px;background:var(--soft);border-radius:6px}
+.win{position:absolute;left:25%;width:50%;top:50px;height:34px;background:light-dark(#c9f1e7,#1d5a5b);border-radius:17px}
 .track::after{content:"";position:absolute;inset:66px 0 auto;height:2px;background:var(--ink)}
 .dot{position:absolute;z-index:1;top:52px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:15px}
-#db{background:var(--hot);color:#10223a}
+#db{background:var(--hot);color:#06282f}
 .tag{position:absolute;font-size:14px;line-height:1.3;width:46%}#ta{top:6px;left:25%;transform:translateX(-15px)}#tb{top:92px}
 input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0}
-.verdict{font-size:22px;font-weight:650;margin:8px 0 2px}.small{font-size:14px;color:var(--dim);margin:0}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px 26px!important}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.work{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,3vw,44px);align-items:start}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
-pre{overflow:auto;background:#0f2136;color:#e3eef7;border-radius:12px;padding:16px;margin:12px 0;font-size:13.5px;line-height:1.5;max-height:460px}
+.verdict{font-size:24px;font-weight:650;margin:8px 0 2px}.small{font-size:14px;color:var(--dim);margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px 28px!important}.tabs button{border-radius:22px;background:light-dark(#d9eeea,#174750);border-color:transparent}.tabs button[aria-pressed=true]{background:var(--main);color:var(--onmain)}
+.work{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,2.4vw,32px);align-items:start}
+pre{overflow:auto;background:var(--deep);color:#e0f3ef;border-radius:12px;padding:16px;margin:14px 0;font-size:13.5px;line-height:1.5;max-height:460px}
 code,pre{font-family:"Cascadia Code",Consolas,ui-monospace,Menlo,monospace}p code,li code,td code{font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:12px 0 0}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
-fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:18px;padding:0;margin-bottom:4px}
+fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:17px;padding:0;margin-bottom:4px}
 .chk{display:flex;gap:12px;padding:9px 0;font-weight:400;cursor:pointer;border-bottom:1px solid var(--line)}.chk input{width:22px;height:22px;flex:none;margin:1px 0;accent-color:var(--hot)}
-.art{max-width:760px!important}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
-.nums{display:flex;flex-wrap:wrap;gap:20px 56px;margin-block:18px 26px!important}.nums b{display:block;font-size:clamp(34px,5vw,54px);line-height:1.05}
-#say{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:12px;font-weight:600;max-width:92vw;visibility:hidden}#say.on{visibility:visible}
-@media(max-width:820px){.hero,.work{grid-template-columns:minmax(0,1fr)}}
-@media print{nav,.acts,.tabs,#say,.track,input[type=range]{display:none}pre{max-height:none;white-space:pre-wrap}}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:22px;margin-block:8px 30px!important}.nums b{display:block;font-size:clamp(38px,5vw,56px);line-height:1.1;font-weight:600;letter-spacing:-.02em}
+.art{max-width:760px!important}.scroll{overflow-x:auto;margin-bottom:1.2em}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:600;font-size:18px;padding:16px 0}
+.cta{background:var(--deep);color:#f1fbf9}.cta p{color:#cfe8e4;font-size:18px}.cta .btn{background:var(--mint);border-color:var(--mint);color:var(--deep)}
+footer{padding:36px max(5vw,16px);font-size:15px;color:var(--dim)}footer .wrap{display:flex;flex-wrap:wrap;gap:10px 28px}footer p{margin:0;flex:1 1 320px}
+#say{position:fixed;z-index:9;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:12px;font-weight:600;max-width:92vw;visibility:hidden}#say.on{visibility:visible}
+@media(max-width:820px){.two,.work{grid-template-columns:minmax(0,1fr)}.hero>svg{opacity:.16;width:100%}}@media(max-width:480px){.top .wrap{flex-wrap:nowrap}.logo{font-size:16px}.top .btn{padding-inline:12px;white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{.bar,.acts,.tabs,#say,.track,input[type=range],.hero>svg{display:none}pre{max-height:none;white-space:pre-wrap}}
 </style>
 </head>
 <body>
-<header class="band sky">
-<nav aria-label="Secciones"><a href="#reglas">Reglas</a><a href="#nota">Nota técnica</a><a href="#pruebas">Pruebas y límites</a><a href="https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections">GitHub</a></nav>
-<div class="hero">
-<div>
+<header class="top"><div class="wrap">
+<a class="logo" href="#inicio"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#06282f"/><path d="M7 9h5q6 0 6 8M7 25h5q6 0 6-8" fill="none" stroke="#6fe3c8" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="17" r="4.6" fill="#ff7657"/></svg>Sentinel KQL Detections</a>
+<a class="btn" href="https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections">Ver en GitHub</a>
+</div></header>
+<section class="hero" id="inicio">
+<svg viewBox="0 0 800 560" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0d5a5c"/><stop offset="1" stop-color="#6fe3c8"/></linearGradient><linearGradient id="g2" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#0b4a55"/><stop offset="1" stop-color="#3fb7c4"/></linearGradient></defs>
+<g fill="none" stroke-linecap="round"><g stroke="#124750" stroke-width="2"><circle cx="600" cy="280" r="150"/><circle cx="600" cy="280" r="225"/><circle cx="600" cy="280" r="310"/></g>
+<path d="M250-30V80q0 200 200 200h70" stroke="url(#g1)" stroke-width="46"/><path d="M330-30V70q0 130 130 130" stroke="#6fe3c8" stroke-width="5"/><path d="M170 600V480q0-200 200-200h150" stroke="url(#g2)" stroke-width="46"/><path d="M255 600V490q0-130 130-130h70" stroke="#3fb7c4" stroke-width="5"/>
+<path d="M690 280h150" stroke="#ff7657" stroke-width="46"/><path d="M700 340h140M700 220h140" stroke="#ff7657" stroke-width="5"/></g>
+<circle cx="600" cy="280" r="92" fill="#ff7657"/><circle cx="600" cy="280" r="60" fill="#06282f"/><path d="M572 282l20 20 38-42" fill="none" stroke="#6fe3c8" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="wrap">
 <h1>Dos señales débiles pueden ser un ataque</h1>
-<p class="lead">Cinco reglas de Microsoft Sentinel que unen dos pasos de un ataque en una sola alerta. Copiá la consulta, probala y seguí la guía cuando salte.</p>
-<p>Guardá esta página con Ctrl+S y usala sin internet. No envía ni guarda lo que escribas.</p>
+<p>Cinco reglas para Microsoft Sentinel que unen dos pasos de un ataque en una sola alerta, con pruebas y guías de respuesta.</p>
+<div class="acts"><a class="btn main" href="#usar">Usar las reglas</a><a class="btn" href="#nota">Leer la nota técnica</a></div>
 </div>
+</section>
+<div class="bar"><nav aria-label="Secciones"><a href="#reglas">Detecciones</a><a href="#como">Cómo funciona</a><a href="#usar">Usar las reglas</a><a href="#pruebas">Resultados</a><a href="#nota">Nota técnica</a><a href="#preguntas">Preguntas</a></nav></div>
+<main>
+<section class="band" id="reglas"><h2>Qué detecta cada regla</h2><p class="sub">De Entra ID a Copilot, cada una sigue un ataque concreto.</p><div class="cards" id="cards"></div></section>
+<section class="band soft" id="como"><div class="two">
+<div><h2>El orden y el tiempo hacen la diferencia</h2><p>Un evento suelto genera ruido. La alerta aparece cuando el segundo paso ocurre después del primero y dentro del tiempo permitido.</p><p>Mové el control y mirá qué haría la regla.</p></div>
 <div class="card">
-<label for="pick">Elegí un ataque y mové el segundo paso</label><select id="pick"></select>
+<label for="pick">Elegí un ataque</label><select id="pick"></select>
 <div class="track" aria-hidden="true"><div class="win"></div><span class="tag" id="ta"></span><span class="dot" style="left:25%">1</span><span class="dot" id="db">2</span><span class="tag" id="tb"></span></div>
 <input type="range" id="when" min="-50" max="150" value="30" aria-label="Momento del segundo paso">
 <div role="status"><p class="verdict" id="ver"></p><p class="small" id="why"></p></div>
-</div>
-</div>
-</header>
-<main>
-<section class="band" id="reglas">
-<h2>Usá las reglas</h2>
+</div></div></section>
+<section class="band" id="usar">
+<h2>Copiá, probá y respondé</h2>
+<p class="sub">Todo lo necesario para crear la regla y trabajar la alerta.</p>
 <div class="tabs" id="tabs" role="group" aria-label="Reglas"></div>
 <div class="work">
-<div>
+<div class="card">
 <h3 id="name" style="margin-top:0"></h3><p id="atk"></p>
 <label for="gap">Tiempo máximo entre los dos pasos</label><select id="gap"></select>
 <p class="small" id="gapnote" style="margin-top:6px"></p>
@@ -83,7 +110,7 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:18px;padding:0;marg
 <pre tabindex="0"><code id="q"></code></pre>
 <h3>Valores para crear la regla en Sentinel</h3><dl id="vals"></dl>
 </div>
-<div class="card" style="background:var(--soft)">
+<div class="card">
 <h3 style="margin-top:0">Cuando salta la alerta</h3>
 <form id="case"></form>
 <label for="obs">Notas del caso</label><textarea id="obs" rows="4" placeholder="Qué encontraste y qué decidiste"></textarea>
@@ -93,7 +120,14 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:18px;padding:0;marg
 </div>
 </div>
 </section>
-<article class="band" style="background:var(--soft)"><div class="art">
+<section class="band soft" id="pruebas">
+<h2>Pasaron las pruebas, pero falta un entorno real</h2>
+<div class="nums"><div class="card"><b>10 de 10</b>ataques simulados detectados</div><div class="card"><b>18 de 18</b>casos parecidos sin alerta</div><div class="card"><b>0 de 5</b>reglas validadas en un Sentinel real</div></div>
+<p>Las consultas se ejecutaron en Azure Log Analytics con eventos inventados. También corrieron sin errores sobre las tablas reales del entorno de demostración de Microsoft.</p>
+<p>Los casos se escribieron junto con las reglas, así que no miden cuántos falsos positivos habría en una organización. Probá y ajustá cada regla antes de usarla en producción.</p>
+<p><a href="https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections/blob/main/METHOD.md">Cómo se midió cada resultado</a></p>
+</section>
+<article class="band"><div class="art">
 <h2 id="nota">El inicio de sesión era legítimo. El dispositivo, no.</h2>
 <p><i>Cómo detectar con KQL el abuso de códigos de dispositivo en Microsoft Entra ID</i></p>
 <p>Una persona recibe un mensaje: "Para entrar a la reunión, ingresá este código". El enlace lleva a la página real de Microsoft. La persona escribe el código, pone su contraseña y aprueba el segundo factor. Todo parece correcto.</p>
@@ -130,15 +164,17 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend{font-size:18px;padding:0;marg
 <h3>Para seguir</h3>
 <p>El <a href="https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections">repositorio</a> es abierto y tiene cinco reglas para Entra ID, Azure, Microsoft 365 y Copilot, con sus pruebas y guías de respuesta. Si la probás y encontrás un falso positivo, contámelo en un <i>issue</i>.</p>
 </div></article>
-<section class="band" id="pruebas">
-<h2>Pasaron las pruebas, pero falta un entorno real</h2>
-<div class="nums"><div><b>10 de 10</b>ataques simulados detectados</div><div><b>18 de 18</b>casos parecidos sin alerta</div><div><b>0 de 5</b>reglas validadas en un Sentinel real</div></div>
-<p>Las consultas se ejecutaron en Azure Log Analytics con eventos inventados. También corrieron sin errores sobre las tablas reales del entorno de demostración de Microsoft.</p>
-<p>Los casos se escribieron junto con las reglas, así que no miden cuántos falsos positivos habría en una organización. Probá y ajustá cada regla antes de usarla en producción.</p>
-<p><a href="https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections/blob/main/METHOD.md">Cómo se midió cada resultado</a></p>
-</section>
+<section class="band soft" id="preguntas"><div class="art">
+<h2>Preguntas frecuentes</h2>
+<details><summary>¿Necesito Microsoft Sentinel para probarlas?</summary><p>No. Podés copiar la prueba y ejecutarla en el <a href="https://aka.ms/lademo">entorno de demostración de Log Analytics</a> con una cuenta de Microsoft. Sentinel hace falta para usarlas con tus propios datos.</p></details>
+<details><summary>¿Puedo usarlas en mi empresa?</summary><p>Sí, la licencia MIT lo permite. Primero probalas y ajustalas en tu entorno, porque todavía no se validaron en uno real.</p></details>
+<details><summary>¿Funciona sin internet?</summary><p>Sí. Guardá la página con Ctrl+S y abrila cuando quieras. Solo los enlaces externos necesitan conexión.</p></details>
+<details><summary>¿Qué pasa con lo que escribo?</summary><p>Queda en tu navegador hasta que recargás o cerrás la página. No se envía ni se guarda.</p></details>
+<details><summary>¿Es un proyecto de Microsoft?</summary><p>No. Es un proyecto independiente y abierto. Microsoft no lo patrocina ni lo respalda.</p></details>
+</div></section>
+<section class="band cta"><div><h2>Ayudá a mejorar las reglas</h2><p>Hay tareas para principiantes que se resuelven sin Sentinel, y otras para quien tenga un laboratorio.</p><a class="btn" href="https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections/issues">Ver tareas abiertas</a></div></section>
 </main>
-<footer class="band sky"><p style="margin-bottom:0">Proyecto abierto de <a href="https://github.com/DakotaB75">DakotaB75</a>, con licencia MIT. Independiente de Microsoft. Actualizado el 28 de diciembre de 2026.</p></footer>
+<footer><div class="wrap"><p>Proyecto abierto de <a href="https://github.com/DakotaB75">DakotaB75</a>, con licencia MIT. Microsoft, Azure, Entra y Sentinel son marcas de Microsoft.</p><span>Actualizado el 28 de diciembre de 2026</span></div></footer>
 <div id="say" role="status"></div>
 <script>
 {
@@ -191,6 +227,11 @@ $('cc').onclick=()=>{
   const part=(t,n,l)=>`## ${t}\n`+l.map((x,i)=>`- [${$(n+i).checked?'x':' '}] ${x}`).join('\n');
   copy(`# ${r.nombre}\n\nFecha del informe: ${new Date().toLocaleString('es-AR')}\nTécnicas ATT&CK: ${r.techniques.join(', ')}\n\n${part('Investigación','inv',r.investigar)}\n\n${part('Respuesta','res',r.responder)}\n\n## Notas\n${$('obs').value.trim()||'Sin notas.'}\n`,'Informe copiado');
 };
+const icon=['M150 62h60v76h-60zM172 128h16','M160 82a18 18 0 1 0 .1 0M176 108l34 34m-12-12l10-10','M180 58l34 12v28q0 28-34 42q-34-14-34-42V70zM180 118V84m-13 13l13-13 13 13','M142 72h76v56h-76zM142 74l38 30 38-30','M152 58h36l20 20v62h-56zM166 112h28m-10-10l10 10-10 10'];
+$('cards').innerHTML=R.map((x,i)=>{const d=i%2?-1:1,y=v=>90+d*v;return `<div class="card"><svg viewBox="0 0 420 180" aria-hidden="true"><g fill="none" stroke-linecap="round"><circle cx="180" cy="100" r="${92+i*9}" stroke="#124750" stroke-width="2"/><path d="M-20 ${y(-62+i*6)}H60Q110 ${y(-62+i*6)} 118 100" stroke="#6fe3c8" stroke-width="${20-i*2}"/><path d="M-20 ${y(66-i*5)}H50Q100 ${y(66-i*5)} 118 100" stroke="#3fb7c4" stroke-width="${8+i*2}"/><path d="M246 100H440" stroke="#ff7657" stroke-width="${14+i*2}"/><path d="M262 ${y(38)}H440" stroke="#ff7657" stroke-width="3"/></g><circle cx="180" cy="100" r="66" fill="#0f4a50"/><path d="${icon[i]}" fill="none" stroke="#f1fbf9" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="in"><span class="area">${esc(x.area)}</span><h3>${esc(x.nombre)}</h3><p>${esc(x.ataque)}</p><button data-id="${x.id}">Ver la regla</button></div></div>`}).join('')+'<div class="card more"><h3>¿Falta un ataque importante?</h3><p>Contá qué dos pasos habría que conectar y lo sumamos a la lista.</p><a class="btn" href="https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections/issues/new">Proponer una regla</a></div>';
+$('cards').onclick=e=>{const id=e.target.dataset.id;if(id){go(id);$('usar').scrollIntoView()}};
+const links=[...document.querySelectorAll('.bar a')],seen=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)for(const a of links)a.toggleAttribute('aria-current',a.hash==='#'+e.target.id)},{rootMargin:'-35% 0px -60%'});
+links.forEach(a=>seen.observe($(a.hash.slice(1))));
 choose(r.id);
 }
 </script>
