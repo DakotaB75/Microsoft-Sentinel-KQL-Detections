@@ -1,0 +1,17 @@
+// Expected: 2 rows, user1 (forwards) and user2 (hides)
+let SigninLogs = datatable(Min:int, Who:string, IPAddress:string) [
+  4320, "user1", "198.51.100.1", 60, "user1", "203.0.113.9",
+  4320, "user2", "198.51.100.1", 60, "user2", "203.0.113.9",
+  4320, "user3", "198.51.100.1", 60, "user3", "198.51.100.1",
+  4320, "user4", "198.51.100.1", 60, "user4", "203.0.113.9",
+  4320, "user5", "198.51.100.1", 60, "user5", "203.0.113.9",
+  4320, "user6", "198.51.100.1", 10, "user6", "203.0.113.9"
+] | extend TimeGenerated = now() - Min * 1m, ResultType = "0", UserPrincipalName = strcat(Who, "@lab.test"), Location = "AR";
+let OfficeActivity = datatable(Min:int, Who:string, ClientIP:string, Setting:string, Value:string) [
+  30, "user1", "203.0.113.9", "ForwardTo", "drop@example.com",
+  30, "user2", "203.0.113.9:50123", "MoveToFolder", "RSS Feeds",
+  30, "user3", "198.51.100.1", "ForwardTo", "drop@example.com",
+  30, "user4", "203.0.113.9", "MoveToFolder", "Projects",
+  30, "user5", "198.51.100.77", "ForwardTo", "drop@example.com",
+  30, "user6", "203.0.113.9", "ForwardTo", "drop@example.com"
+] | extend TimeGenerated = now() - Min * 1m, Operation = "New-InboxRule", ResultStatus = "True", UserId = strcat(Who, "@lab.test"), Parameters = tostring(pack_array(bag_pack("Name", "Name", "Value", "rule"), bag_pack("Name", Setting, "Value", Value)));

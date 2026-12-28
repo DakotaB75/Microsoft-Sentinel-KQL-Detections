@@ -1,0 +1,62 @@
+id: a94c7e10-5d3b-4826-b1f7-28e0c96d4b5a
+name: Labelled file read through Copilot then shared externally
+description: |
+  Detects a file with a sensitivity label that Microsoft 365 Copilot read for a user, and that the same user then shared through an anonymous link or with a guest within two hours.
+  Copilot helps find sensitive files quickly, and external sharing is a simple way to take them out.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftCopilot
+    dataTypes:
+      - CopilotActivity
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 4h
+triggerOperator: gt
+triggerThreshold: 0
+status: Available
+tactics:
+  - Collection
+  - Exfiltration
+relevantTechniques:
+  - T1213.002
+  - T1567
+query: |
+  let runWindow = 1h;
+  let lookback = 4h;
+  let maxGap = 2h;
+  let copilotReads = CopilotActivity
+    | where TimeGenerated > ago(lookback)
+    | where RecordType == "CopilotInteraction"
+    | mv-expand Resource = LLMEventData.AccessedResources
+    | where isnotempty(tostring(Resource.SensitivityLabelId)) and tostring(Resource.Status) !~ "failure"
+    | extend FileName = tolower(tostring(Resource.Name)), ResourceUrl = trim_end("/", tolower(url_decode(tostring(split(tostring(Resource.SiteUrl), "?")[0]))))
+    | where isnotempty(ResourceUrl)
+    | project ReadTime = TimeGenerated, ReadIngested = coalesce(ingestion_time(), TimeGenerated), UserKey = tolower(ActorName), FileName, ResourceUrl, LabelId = tostring(Resource.SensitivityLabelId), AppHost;
+  let shares = OfficeActivity
+    | where TimeGenerated > ago(lookback)
+    | where Operation =~ "AnonymousLinkCreated" or (Operation in~ ("SharingInvitationCreated", "AddedToSecureLink") and TargetUserOrGroupType =~ "Guest")
+    | project ShareTime = TimeGenerated, ShareIngested = coalesce(ingestion_time(), TimeGenerated), UserKey = tolower(UserId), FileUrl = tolower(url_decode(OfficeObjectId)), Operation, SharedWith = TargetUserOrGroupName, ShareIP = ClientIP;
+  copilotReads
+  | join kind=inner shares on UserKey
+  | where ShareTime between (ReadTime .. (ReadTime + maxGap))
+  // Copilot can log the full file URL, or only the site URL plus the file name
+  | where FileUrl == ResourceUrl or (isnotempty(FileName) and FileUrl startswith strcat(ResourceUrl, "/") and FileUrl endswith strcat("/", FileName))
+  // Alert in the run where the second of the two events arrives, whichever that is
+  | where max_of(ReadIngested, ShareIngested) > ago(runWindow)
+  | summarize ReadTime = min(ReadTime), ShareTime = max(ShareTime), Operations = make_set(Operation), SharedWith = make_set_if(SharedWith, isnotempty(SharedWith)), Labels = make_set(LabelId), AppHosts = make_set(AppHost) by UserKey, FileUrl, ShareIP
+  | extend AccountName = tostring(split(UserKey, "@")[0]), AccountUPNSuffix = tostring(split(UserKey, "@")[1])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+      - identifier: UPNSuffix
+        columnName: AccountUPNSuffix
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ShareIP
+version: 0.1.0
+kind: Scheduled

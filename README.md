@@ -1,86 +1,148 @@
 ![Microsoft Sentinel KQL Detections](docs/images/banner.svg)
 
-![Microsoft Sentinel](https://img.shields.io/badge/Microsoft-Sentinel-0078D4?style=flat)
-![Entra ID](https://img.shields.io/badge/Entra-ID-0078D4?style=flat)
-![KQL](https://img.shields.io/badge/Language-KQL-12385C?style=flat)
-![MITRE ATT&CK](https://img.shields.io/badge/MITRE_ATT%26CK-4_techniques-C4314B?style=flat)
-![Synthetic tests](https://img.shields.io/badge/Synthetic_tests-16_of_16-2E7D32?style=flat)
 [![Rule validation](https://img.shields.io/github/actions/workflow/status/DakotaB75/Microsoft-Sentinel-KQL-Detections/validate.yml?branch=main&label=Rule%20validation&style=flat)](https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections/actions/workflows/validate.yml)
+![Synthetic tests](https://img.shields.io/badge/Synthetic_tests-28_of_28-2E7D32?style=flat)
+![MITRE ATT&CK](https://img.shields.io/badge/MITRE_ATT%26CK-8_techniques-C4314B?style=flat)
 [![License: MIT](https://img.shields.io/badge/License-MIT-555555?style=flat)](LICENSE)
 
-**Identity attacks rarely look dangerous one event at a time.** These Microsoft Sentinel rules connect two steps of an attack on Entra ID or Azure, so analysts get one alert with context instead of two weak signals.
+**Microsoft Sentinel rules that connect two steps of an attack, tested case by case.**
 
-Every rule is a complete package: the attack, the detection, the investigation and the response.
+- Detections for Entra ID, Azure, Microsoft 365 and Copilot.
+- One alert with context instead of two weak signals.
+- An investigation and response guide for every rule.
 
-*En español: reglas de Microsoft Sentinel que conectan dos pasos de un ataque a la identidad. Cada una incluye el ataque, la detección, la investigación y la respuesta.*
+> **Last updated:** 28 December 2026<br>
+> **Tested in:** Azure Log Analytics, with synthetic events<br>
+> **How this is measured:** [METHOD.md](METHOD.md)
 
-## Results
+🧭 **Not sure where to start?** Read the [device code guide](docs/device-code-registration.md), then [run its test](#usage).
 
-| 3 | 4 | 6 of 6 | 0 of 10 |
-| :---: | :---: | :---: | :---: |
-| detection rules | ATT&CK techniques | attack cases detected | benign or incomplete cases alerted |
+> [!IMPORTANT]
+> These rules have not run against real attack telemetry yet. Test and tune them in your own workspace before using them in production.
 
-Measured in Azure Log Analytics with 16 synthetic cases. [See the evidence](#evidence).
+## Summary
+
+| area | rules | attack cases detected | similar cases ignored |
+| --- | :---: | :---: | :---: |
+| Entra ID | 2 | 100% (4 of 4) | 100% (6 of 6) |
+| Azure | 1 | 100% (2 of 2) | 100% (4 of 4) |
+| Microsoft 365 | 1 | 100% (2 of 2) | 100% (4 of 4) |
+| Copilot | 1 | 100% (2 of 2) | 100% (4 of 4) |
+| **Total** | **5** | **100% (10 of 10)** | **100% (18 of 18)** |
 
 ## Detections
 
-| Detection | Why it matters | ATT&CK |
-| --- | --- | --- |
-| [**Device code sign-in, then device registration**](docs/device-code-registration.md) | A phished code can become lasting access through a new device | [T1528](https://attack.mitre.org/techniques/T1528/), [T1098.005](https://attack.mitre.org/techniques/T1098/005/) |
-| [**New application credential used from an unseen IP**](docs/app-credential-new-ip.md) | An attacker's secret on a trusted application bypasses user MFA | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) |
-| [**Azure access elevated, then privileged role granted**](docs/elevate-access-role.md) | Control of Entra ID becomes control of every Azure subscription | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) |
+| # | detection | area | ATT&CK | schema | synthetic | live |
+| :---: | --- | --- | --- | :---: | :---: | :---: |
+| 1 | [Device code sign-in, then device registration](docs/device-code-registration.md) | Entra ID | [T1528](https://attack.mitre.org/techniques/T1528/), [T1098.005](https://attack.mitre.org/techniques/T1098/005/) | yes | yes | ? |
+| 2 | [New application credential used from an unseen IP](docs/app-credential-new-ip.md) | Entra ID | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | yes | yes | ? |
+| 3 | [Azure access elevated, then privileged role granted](docs/elevate-access-role.md) | Azure | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) | yes | yes | ? |
+| 4 | [Suspicious inbox rule created from a new IP](docs/new-ip-inbox-rule.md) | Microsoft 365 | [T1564.008](https://attack.mitre.org/techniques/T1564/008/), [T1114.003](https://attack.mitre.org/techniques/T1114/003/) | yes | yes | ? |
+| 5 | [Labelled file read through Copilot, then shared externally](docs/copilot-read-then-share.md) | Copilot | [T1213.002](https://attack.mitre.org/techniques/T1213/002/), [T1567](https://attack.mitre.org/techniques/T1567/) | yes | yes | ? |
 
-## How it works
-
-```mermaid
-flowchart LR
-  A[Entra ID logs] --> S[Microsoft Sentinel]
-  B[Azure Activity] --> S
-  S --> C[Rule links two attack steps]
-  C --> D[Incident]
-  D --> E[Investigate]
-  E --> F[Respond]
-```
+- **yes**: passed
+- **?**: not tested yet
+- **schema**: the query runs without errors on the real tables in Microsoft's demo workspace
+- **synthetic**: the query returns exactly the expected rows
+- **live**: the rule raised an incident for a simulated attack in Sentinel, following the [lab guide](docs/lab.md)
 
 ## Evidence
 
-Results from Azure Log Analytics, using synthetic events. Each rule had to find the attack and ignore events that look similar.
+<details>
+<summary><b>1. Device code</b>: 6 users, 2 alerts</summary>
+<br>
 
-### Device code
-
-Six users, two real matches. Only `alice` and `bob` registered a device within an hour of a successful device code sign-in.
+Only `alice` and `bob` registered a device within an hour of a successful device code sign-in.
 
 ![Synthetic test results listing alice and bob](docs/images/device-code.png)
+</details>
 
-### Application credential
+<details>
+<summary><b>2. Application credential</b>: 4 applications, 2 alerts</summary>
+<br>
 
-`app1` used its new secret from a new IP. `app3` had no sign-in history, so the rule flags it with `HasBaseline` false.
+`app1` used its new secret from a new IP. `app3` had no sign-in history, so it is flagged with `HasBaseline` false.
 
 ![Synthetic test results listing app1 and app3](docs/images/app-credential.png)
+</details>
 
-### Elevated access
+<details>
+<summary><b>3. Elevated access</b>: 6 administrators, 2 alerts</summary>
+<br>
 
-`admin1` elevated and granted Owner. For `admin6` the role could not be read, so the rule asks the analyst to check it instead of hiding it.
+`admin1` elevated and granted Owner. For `admin6` the role could not be read, so the analyst is asked to check it.
 
 ![Synthetic test results listing admin1 and admin6](docs/images/elevate-access.png)
+</details>
 
-## Deploy a rule
+<details>
+<summary><b>4. Inbox rule</b>: 6 users, 2 alerts</summary>
+<br>
 
-1. Connect the Microsoft Entra ID and Azure Activity data connectors. Service principal sign-in logs must be enabled separately.
+From an IP new to them, `user1` forwarded email outside and `user2` hid it in RSS Feeds.
+
+![Synthetic test results listing user1 and user2](docs/images/inbox-rule.png)
+</details>
+
+<details>
+<summary><b>5. Copilot</b>: 6 users, 2 alerts</summary>
+<br>
+
+After Copilot read a labelled file, `user1` created an anonymous link to it and `user2` shared it with a guest.
+
+![Synthetic test results listing two shared files](docs/images/copilot-share.png)
+</details>
+
+## Overview
+
+### Requirements
+
+| rule | data connector | tables |
+| :---: | --- | --- |
+| 1 | Microsoft Entra ID | `SigninLogs`, `AuditLogs` |
+| 2 | Microsoft Entra ID | `AuditLogs`, `AADServicePrincipalSignInLogs` |
+| 3 | Microsoft Entra ID, Azure Activity | `AuditLogs`, `AzureActivity` |
+| 4 | Microsoft Entra ID, Microsoft 365 | `SigninLogs`, `OfficeActivity` |
+| 5 | Microsoft Copilot, Microsoft 365 | `CopilotActivity`, `OfficeActivity` |
+
+### Installation
+
+1. Connect the data sources for the rule. Service principal sign-in logs must be enabled separately.
 2. Copy the `query` from a file in [`detections/`](detections/) and run it in Sentinel **Logs**.
-3. Review the results for your environment, then create a scheduled rule using the frequency, period and entity mappings in the file.
+3. Review the results, then create a scheduled rule using the frequency, period and entity mappings in the file.
 
-## Reproduce the tests
+### Usage
 
-Open Log Analytics, paste a file from [`tests/synthetic/`](tests/synthetic/), and paste the matching rule's `query` directly below it. Leave no blank line between them, because Log Analytics treats it as the end of a query. The first line of each file states the expected rows.
+To see a rule work without a Sentinel workspace, open [Microsoft's Log Analytics demo](https://aka.ms/lademo) and paste, in this order:
 
-To check rule structure and documentation, run `./tests/Test-Rules.ps1`.
+1. A file from [`tests/synthetic/`](tests/synthetic/).
+2. The `query` from the matching rule, directly below it.
+
+The first line of the test file states the rows you should get.
+
+> [!WARNING]
+> Leave no blank line between the two parts. Log Analytics treats it as the end of the query.
+
+## Learn more
+
+- [METHOD.md](METHOD.md): how the results are measured, and what they do not prove
+- [Lab guide](docs/lab.md): how to test the rules with a simulated attack in your own tenant
+- [Detection guides](docs/): the attack, investigation, response and blind spots of each rule
 
 ## Roadmap
 
-- [x] Three correlated detections with investigation and response guides
-- [x] Validation with synthetic events
-- [ ] **Next milestone:** validation in a live Sentinel workspace, following the [lab guide](docs/lab.md)
-- [ ] Detections for Microsoft 365 and Copilot
+- [x] Entra ID and Azure detections
+- [x] Microsoft 365 and Copilot detections
+- [ ] **Next:** validation in a live Sentinel workspace
 
-The rules have not run against real attack telemetry yet. Test and tune them before using them in production.
+## Contribute
+
+Found a false positive or a missed case? [Open an issue](https://github.com/DakotaB75/Microsoft-Sentinel-KQL-Detections/issues) with the rule name and an example event. Remove real names, IPs and tenant IDs first.
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+---
+
+*En español: reglas de Microsoft Sentinel que conectan dos pasos de un ataque. Cada una incluye la detección, la investigación y la respuesta.*

@@ -1,0 +1,70 @@
+id: 6e2b9d47-3c15-4f8a-9b60-d47a1f5c8e23
+name: Suspicious inbox rule created from an IP new to the user
+description: |
+  Detects an inbox rule that forwards or hides email, created within 24 hours of a sign-in from the same IP address, when the user has not signed in from that address before.
+  Attackers who take over a mailbox use these rules to collect email or hide replies during fraud.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+status: Available
+tactics:
+  - DefenseEvasion
+  - Collection
+relevantTechniques:
+  - T1564.008
+  - T1114.003
+query: |
+  let runWindow = 1h;
+  let lookback = 26h;
+  let maxGap = 24h;
+  let baseline = 14d;
+  let mailRules = materialize(OfficeActivity
+    | where TimeGenerated > ago(lookback)
+    | where Operation in~ ("New-InboxRule", "Set-InboxRule")
+    | where ResultStatus !~ "False"
+    | mv-apply P = parse_json(Parameters) on (summarize Settings = make_bag(bag_pack(tostring(P.Name), tostring(P.Value))))
+    | extend ForwardsTo = strcat(tostring(Settings.ForwardTo), tostring(Settings.ForwardAsAttachmentTo), tostring(Settings.RedirectTo))
+    | extend Hides = tostring(Settings.DeleteMessage) =~ "True" or tostring(Settings.MoveToFolder) has_any ("RSS", "Archive", "Conversation History", "Junk", "Deleted")
+    | where isnotempty(ForwardsTo) or Hides
+    // Exchange can add a port to the address, and brackets around IPv6
+    | extend IP = case(ClientIP startswith "[", extract(@"^\[([^\]]+)\]", 1, ClientIP), ClientIP matches regex @"^[0-9.]+:[0-9]+$", tostring(split(ClientIP, ":")[0]), ClientIP)
+    | project RuleTime = TimeGenerated, RuleIngested = coalesce(ingestion_time(), TimeGenerated), UserKey = tolower(UserId), IP, Operation, ForwardsTo, Hides, Settings);
+  let signIns = SigninLogs
+    | where ResultType == "0"
+    | extend UserKey = tolower(UserPrincipalName)
+    | where UserKey in ((mailRules | project UserKey))
+    | project SignInTime = TimeGenerated, SignInIngested = coalesce(ingestion_time(), TimeGenerated), UserKey, IP = IPAddress, Location;
+  let knownIPs = materialize(signIns
+    | where SignInTime between (ago(baseline) .. ago(lookback))
+    | distinct UserKey, IP);
+  mailRules
+  | join kind=inner (signIns | where SignInTime > ago(lookback)) on UserKey, IP
+  | where RuleTime between (SignInTime .. (SignInTime + maxGap))
+  // Alert in the run where the second of the two events arrives, whichever that is
+  | where max_of(RuleIngested, SignInIngested) > ago(runWindow)
+  | join kind=leftanti knownIPs on UserKey, IP
+  | extend HasBaseline = UserKey in ((knownIPs | project UserKey))
+  | summarize SignInTime = min(SignInTime), RuleTime = max(RuleTime), Operations = make_set(Operation), ForwardsTo = make_set_if(ForwardsTo, isnotempty(ForwardsTo)), HidesMail = max(Hides), Settings = make_set(Settings, 5) by UserKey, IP, Location, HasBaseline
+  | extend AccountName = tostring(split(UserKey, "@")[0]), AccountUPNSuffix = tostring(split(UserKey, "@")[1])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+      - identifier: UPNSuffix
+        columnName: AccountUPNSuffix
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IP
+version: 0.1.0
+kind: Scheduled
