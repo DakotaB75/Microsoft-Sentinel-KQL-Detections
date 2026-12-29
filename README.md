@@ -10,6 +10,7 @@
 - Detections for Entra ID, Azure, Microsoft 365 and Copilot.
 - One alert with context instead of two weak signals.
 - An investigation and response guide for every rule.
+- Documented [design decisions](docs/decisions.md), [tuning](docs/tuning.md) and [coverage gaps](docs/coverage.md).
 
 > **Last updated:** 29 December 2026<br>
 > **Tested in:** Azure Log Analytics, with synthetic events<br>
@@ -111,7 +112,7 @@ After Copilot read a labelled file, `user1` created an anonymous link to it and 
 
 1. Connect the data sources for the rules. Service principal sign-in logs must be enabled separately.
 2. Deploy [the template](deploy/azuredeploy.json) to the resource group of your Sentinel workspace. It creates the five rules **turned off**.
-3. Review the results of each query, then turn the rules on one by one.
+3. Follow the [tuning guide](docs/tuning.md), then turn them on one by one.
 
 > [!NOTE]
 > The template is generated from the rules and has not been deployed to a live workspace yet.
@@ -134,6 +135,9 @@ The first line of the test file states the rows you should get.
 
 - [Interactive page](https://dakotab75.github.io/Microsoft-Sentinel-KQL-Detections/), in Spanish: the rules, their tests and response checklists
 - [Technical note](docs/nota-device-code.md), in Spanish: detecting device code abuse in Entra ID
+- [Design decisions](docs/decisions.md): why the rules work this way, and what was rejected
+- [Tuning guide](docs/tuning.md): from installed to trusted
+- [Coverage and gaps](docs/coverage.md): what the rules do not see
 - [METHOD.md](METHOD.md): how the results are measured, and what they do not prove
 - [Lab guide](docs/lab.md): how to test the rules with a simulated attack in your own tenant
 - [Detection guides](docs/): the attack, investigation, response and blind spots of each rule
