@@ -10,6 +10,8 @@ How the results in the [README](README.md) are measured.
 | synthetic | The query returns exactly the expected rows | Microsoft's public Log Analytics demo |
 | live | A simulated attack raises an incident | A Sentinel lab workspace, using the [lab guide](docs/lab.md) |
 
+When a rule changes, its schema and synthetic verdicts go back to `?` until it is run again.
+
 The schema check returned no rows for any rule. It shows that the tables and columns exist, not that the rule finds attacks.
 
 ## Synthetic cases
@@ -26,7 +28,9 @@ Each file in [`tests/synthetic/`](tests/synthetic/) creates invented events in t
 
 ## Automatic checks
 
-On every push, GitHub Actions runs [`Test-Rules.ps1`](tests/Test-Rules.ps1), which checks the structure of each rule and that its guide exists. It does not run the queries. Those tests are run by hand.
+On every push, GitHub Actions runs [`Test-Rules.ps1`](tests/Test-Rules.ps1), which checks the structure of each rule and that its guide exists. [`check-queries.mjs`](tests/check-queries.mjs) then parses every query with Microsoft's Kusto language service, against the table columns that Microsoft documents. It finds syntax errors, unknown columns and entities mapped to columns that the query does not return.
+
+Neither check runs the queries. The synthetic cases are run by hand.
 
 ## Limits
 

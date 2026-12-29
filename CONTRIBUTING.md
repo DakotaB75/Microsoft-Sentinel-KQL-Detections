@@ -15,8 +15,8 @@ Comment on the issue before you start, so two people do not do the same work.
 1. Fork the repository and create a branch.
 2. Edit the rule in `detections/`, its events in `tests/synthetic/` or its guide in `docs/`. All three share the same file name.
 3. Run the test as described in [Usage](README.md#usage). Update the `// Expected:` line if the result should change.
-4. Run `./tests/Test-Rules.ps1`.
-5. If you changed a rule or a test, run `node site/build.mjs` to rebuild the web page.
+4. Run `npm install`, `npm test` and `./tests/Test-Rules.ps1`. You need Node.js 24 and PowerShell 7.
+5. If you changed a rule or a test, run `npm run build` to rebuild the web page.
 6. Open a pull request with the rows the query returned.
 
 ## Keep data out
