@@ -11,7 +11,7 @@
 - One alert with context instead of two weak signals.
 - An investigation and response guide for every rule.
 
-> **Last updated:** 28 December 2026<br>
+> **Last updated:** 29 December 2026<br>
 > **Tested in:** Azure Log Analytics, with synthetic events<br>
 > **How this is measured:** [METHOD.md](METHOD.md)
 
@@ -107,9 +107,16 @@ After Copilot read a labelled file, `user1` created an anonymous link to it and 
 
 ### Installation
 
-1. Connect the data sources for the rule. Service principal sign-in logs must be enabled separately.
-2. Copy the `query` from a file in [`detections/`](detections/) and run it in Sentinel **Logs**.
-3. Review the results, then create a scheduled rule using the frequency, period and entity mappings in the file.
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FDakotaB75%2FMicrosoft-Sentinel-KQL-Detections%2Fmain%2Fdeploy%2Fazuredeploy.json)
+
+1. Connect the data sources for the rules. Service principal sign-in logs must be enabled separately.
+2. Deploy [the template](deploy/azuredeploy.json) to the resource group of your Sentinel workspace. It creates the five rules **turned off**.
+3. Review the results of each query, then turn the rules on one by one.
+
+> [!NOTE]
+> The template is generated from the rules and has not been deployed to a live workspace yet.
+
+To install a single rule, copy its `query` from [`detections/`](detections/) and create a scheduled rule with the settings in the file.
 
 ### Usage
 
@@ -135,6 +142,7 @@ The first line of the test file states the rows you should get.
 
 - [x] Entra ID and Azure detections
 - [x] Microsoft 365 and Copilot detections
+- [x] Query checks on every change, and one-step deployment
 - [ ] **Next:** validation in a live Sentinel workspace
 
 ## Contribute

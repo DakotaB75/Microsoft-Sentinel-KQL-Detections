@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node tests/check-queries.mjs",
-    "build": "node site/build.mjs"
+    "build": "node deploy/build.mjs && node site/build.mjs"
   },
   "devDependencies": {
     "@kusto/language-service-next": "12.4.1",

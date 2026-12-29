@@ -1,0 +1,303 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workspaceName": {
+      "type": "string",
+      "metadata": {
+        "description": "Log Analytics workspace with Microsoft Sentinel enabled, in the selected resource group."
+      }
+    },
+    "enableRules": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Keep false to install the rules turned off, review them, and turn them on one by one."
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2025-09-01",
+      "scope": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+      "name": "8b7f2a94-52d3-4c0c-8f3e-b0d6a5e91f27",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Newly added application credential used from an unseen IP",
+        "description": "Detects a credential added to an application or service principal that is then used, within 24 hours, from an IP address that service principal has not used before.\nThe new credential is matched to the sign-in by key ID, so the alert shows that the added secret or certificate was actually used.",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let runWindow = 1h;\nlet lookback = 26h;\nlet maxGap = 24h;\nlet baseline = 14d;\nlet newKeys = materialize(AuditLogs\n  | where TimeGenerated > ago(lookback)\n  | where OperationName has_any (\"Certificates and secrets management\", \"Add service principal credentials\")\n  | where Result =~ \"success\"\n  | extend KeyAddedIngested = coalesce(ingestion_time(), TimeGenerated)\n  | mv-expand Target = TargetResources\n  | mv-expand Property = Target.modifiedProperties\n  | where tostring(Property.displayName) =~ \"KeyDescription\"\n  | extend NewKeys = parse_json(tostring(Property.newValue)), OldKeys = coalesce(parse_json(tostring(Property.oldValue)), dynamic([]))\n  | mv-expand AddedKey = set_difference(NewKeys, OldKeys) to typeof(string)\n  | extend KeyId = tolower(extract(@\"KeyIdentifier=([0-9a-fA-F-]{36})\", 1, AddedKey))\n  | where isnotempty(KeyId)\n  | project KeyAddedTime = TimeGenerated, KeyAddedIngested, KeyId, TargetName = tostring(Target.displayName), InitiatedByUser = tostring(InitiatedBy.user.userPrincipalName), InitiatedByApp = tostring(InitiatedBy.app.displayName), InitiatorIP = tostring(InitiatedBy.user.ipAddress));\nlet keyUse = materialize(AADServicePrincipalSignInLogs\n  | where TimeGenerated > ago(lookback)\n  | where ResultType == \"0\"\n  | extend KeyId = tolower(ServicePrincipalCredentialKeyId)\n  | where KeyId in ((newKeys | project KeyId))\n  | project SignInTime = TimeGenerated, SignInIngested = coalesce(ingestion_time(), TimeGenerated), KeyId, ServicePrincipalId, ServicePrincipalName, AppId, SignInIP = IPAddress, ResourceDisplayName);\nlet knownIPs = materialize(AADServicePrincipalSignInLogs\n  | where TimeGenerated between (ago(baseline) .. ago(lookback))\n  | where ResultType == \"0\"\n  | where ServicePrincipalId in ((keyUse | project ServicePrincipalId))\n  | distinct ServicePrincipalId, SignInIP = IPAddress);\nnewKeys\n| join kind=inner keyUse on KeyId\n| where SignInTime between (KeyAddedTime .. (KeyAddedTime + maxGap))\n// Alert in the run where the second of the two events arrives, whichever that is\n| where max_of(KeyAddedIngested, SignInIngested) > ago(runWindow)\n| join kind=leftanti knownIPs on ServicePrincipalId, SignInIP\n// An app with no history has no baseline: keep it, but let the analyst see that\n| extend HasBaseline = ServicePrincipalId in ((knownIPs | project ServicePrincipalId))\n| summarize KeyAddedTime = min(KeyAddedTime), FirstUse = min(SignInTime), Resources = make_set(ResourceDisplayName) by KeyId, ServicePrincipalId, ServicePrincipalName, AppId, SignInIP, HasBaseline, TargetName, InitiatedByUser, InitiatedByApp, InitiatorIP\n| extend AccountName = tostring(split(InitiatedByUser, \"@\")[0]), AccountUPNSuffix = tostring(split(InitiatedByUser, \"@\")[1])",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "P14D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Persistence",
+          "PrivilegeEscalation"
+        ],
+        "techniques": [
+          "T1098"
+        ],
+        "entityMappings": [
+          {
+            "entityType": "Account",
+            "fieldMappings": [
+              {
+                "identifier": "Name",
+                "columnName": "AccountName"
+              },
+              {
+                "identifier": "UPNSuffix",
+                "columnName": "AccountUPNSuffix"
+              }
+            ]
+          },
+          {
+            "entityType": "CloudApplication",
+            "fieldMappings": [
+              {
+                "identifier": "Name",
+                "columnName": "ServicePrincipalName"
+              }
+            ]
+          },
+          {
+            "entityType": "IP",
+            "fieldMappings": [
+              {
+                "identifier": "Address",
+                "columnName": "SignInIP"
+              }
+            ]
+          }
+        ],
+        "incidentConfiguration": {
+          "createIncident": true
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2025-09-01",
+      "scope": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+      "name": "a94c7e10-5d3b-4826-b1f7-28e0c96d4b5a",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Labelled file read through Copilot then shared externally",
+        "description": "Detects a file with a sensitivity label that Microsoft 365 Copilot read for a user, and that the same user then shared through an anonymous link or with a guest within two hours.\nCopilot helps find sensitive files quickly, and external sharing is a simple way to take them out.",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let runWindow = 1h;\nlet lookback = 4h;\nlet maxGap = 2h;\nlet copilotReads = CopilotActivity\n  | where TimeGenerated > ago(lookback)\n  | where RecordType == \"CopilotInteraction\"\n  | mv-expand Resource = LLMEventData.AccessedResources\n  | where isnotempty(tostring(Resource.SensitivityLabelId)) and tostring(Resource.Status) !~ \"failure\"\n  | extend FileName = tolower(tostring(Resource.Name)), ResourceUrl = trim_end(\"/\", tolower(url_decode(tostring(split(tostring(Resource.SiteUrl), \"?\")[0]))))\n  | where isnotempty(ResourceUrl)\n  | project ReadTime = TimeGenerated, ReadIngested = coalesce(ingestion_time(), TimeGenerated), UserKey = tolower(ActorName), FileName, ResourceUrl, LabelId = tostring(Resource.SensitivityLabelId), AppHost;\nlet shares = OfficeActivity\n  | where TimeGenerated > ago(lookback)\n  | where Operation =~ \"AnonymousLinkCreated\" or (Operation in~ (\"SharingInvitationCreated\", \"AddedToSecureLink\") and TargetUserOrGroupType =~ \"Guest\")\n  | project ShareTime = TimeGenerated, ShareIngested = coalesce(ingestion_time(), TimeGenerated), UserKey = tolower(UserId), FileUrl = tolower(url_decode(OfficeObjectId)), Operation, SharedWith = TargetUserOrGroupName, ShareIP = ClientIP;\ncopilotReads\n| join kind=inner shares on UserKey\n| where ShareTime between (ReadTime .. (ReadTime + maxGap))\n// Copilot can log the full file URL, or only the site URL plus the file name\n| where FileUrl == ResourceUrl or (isnotempty(FileName) and FileUrl startswith strcat(ResourceUrl, \"/\") and FileUrl endswith strcat(\"/\", FileName))\n// Alert in the run where the second of the two events arrives, whichever that is\n| where max_of(ReadIngested, ShareIngested) > ago(runWindow)\n| summarize ReadTime = min(ReadTime), ShareTime = max(ShareTime), Operations = make_set(Operation), SharedWith = make_set_if(SharedWith, isnotempty(SharedWith)), Labels = make_set(LabelId), AppHosts = make_set(AppHost) by UserKey, FileUrl, ShareIP\n| extend AccountName = tostring(split(UserKey, \"@\")[0]), AccountUPNSuffix = tostring(split(UserKey, \"@\")[1])",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT4H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "Collection",
+          "Exfiltration"
+        ],
+        "techniques": [
+          "T1213",
+          "T1567"
+        ],
+        "entityMappings": [
+          {
+            "entityType": "Account",
+            "fieldMappings": [
+              {
+                "identifier": "Name",
+                "columnName": "AccountName"
+              },
+              {
+                "identifier": "UPNSuffix",
+                "columnName": "AccountUPNSuffix"
+              }
+            ]
+          },
+          {
+            "entityType": "IP",
+            "fieldMappings": [
+              {
+                "identifier": "Address",
+                "columnName": "ShareIP"
+              }
+            ]
+          }
+        ],
+        "incidentConfiguration": {
+          "createIncident": true
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2025-09-01",
+      "scope": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+      "name": "3f0f5c0e-6a0b-4d7e-9a55-1c1c7e4b2d61",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Device code sign-in followed by device registration",
+        "description": "Detects a successful device code sign-in followed within one hour by a device being registered for the same user.\nAttackers who phish a device code can register a device to turn a short-lived token into lasting access.",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let runWindow = 1h;\nlet lookback = 4h;\nlet maxGap = 1h;\nlet deviceCodeSignIns = SigninLogs\n  | where TimeGenerated > ago(lookback)\n  | where ResultType == \"0\"\n  | where AuthenticationProtocol =~ \"deviceCode\"\n  | project SignInTime = TimeGenerated, SignInIngested = coalesce(ingestion_time(), TimeGenerated), UserId = tolower(UserId), UserPrincipalName, SignInIP = IPAddress, Location, AppDisplayName, ResourceDisplayName, SignInCorrelationId = CorrelationId;\nlet registrations = AuditLogs\n  | where TimeGenerated > ago(lookback)\n  | where OperationName in~ (\"Register device\", \"Add registered owner to device\")\n  | where Result =~ \"success\"\n  // The user can be the initiator or one of the targets, depending on the operation\n  | mv-apply Target = TargetResources on (\n      summarize TargetUsers = make_set_if(tostring(Target.id), tostring(Target.type) =~ \"User\"), Targets = make_set(tostring(Target.displayName))\n    )\n  | extend UserIds = set_union(TargetUsers, pack_array(tostring(InitiatedBy.user.id)))\n  | mv-expand UserId = UserIds to typeof(string)\n  | where isnotempty(UserId)\n  | project RegistrationTime = TimeGenerated, RegistrationIngested = coalesce(ingestion_time(), TimeGenerated), UserId = tolower(UserId), RegistrationOperation = OperationName, Targets;\ndeviceCodeSignIns\n| join kind=inner registrations on UserId\n| where RegistrationTime between (SignInTime .. (SignInTime + maxGap))\n// Alert in the run where the second of the two events arrives, whichever that is\n| where max_of(SignInIngested, RegistrationIngested) > ago(runWindow)\n| summarize SignInTime = max(SignInTime), RegistrationTime = min(RegistrationTime), Operations = make_set(RegistrationOperation), Targets = make_set(Targets), Apps = make_set(AppDisplayName), Resources = make_set(ResourceDisplayName) by UserId, UserPrincipalName, SignInIP, Location\n| extend AccountName = tostring(split(UserPrincipalName, \"@\")[0]), AccountUPNSuffix = tostring(split(UserPrincipalName, \"@\")[1])",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "PT4H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "CredentialAccess",
+          "Persistence"
+        ],
+        "techniques": [
+          "T1528",
+          "T1098"
+        ],
+        "entityMappings": [
+          {
+            "entityType": "Account",
+            "fieldMappings": [
+              {
+                "identifier": "Name",
+                "columnName": "AccountName"
+              },
+              {
+                "identifier": "UPNSuffix",
+                "columnName": "AccountUPNSuffix"
+              }
+            ]
+          },
+          {
+            "entityType": "IP",
+            "fieldMappings": [
+              {
+                "identifier": "Address",
+                "columnName": "SignInIP"
+              }
+            ]
+          }
+        ],
+        "incidentConfiguration": {
+          "createIncident": true
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2025-09-01",
+      "scope": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+      "name": "c5d1e6b3-0f4a-4b7c-a2d8-7e93f1a604bc",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Global Administrator elevated Azure access then granted a privileged role",
+        "description": "Detects a user elevating to User Access Administrator at root scope and then, within 24 hours, creating a privileged Azure role assignment.\nThis is the path from control of Entra ID to control of every Azure subscription in the tenant.",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let runWindow = 1h;\nlet lookback = 26h;\nlet maxGap = 24h;\nlet privilegedRoles = datatable(RoleId:string, RoleName:string) [\n  \"8e3af657-a8ff-443c-a75c-2fe8c4bcb635\", \"Owner\",\n  \"b24988ac-6180-42a0-ab88-20f7382dd24c\", \"Contributor\",\n  \"18d7d88d-d35e-4fb5-a5c3-7773c20a72d9\", \"User Access Administrator\",\n  \"f58310d9-a9f6-439a-9e8d-f62e7b41a168\", \"Role Based Access Control Administrator\"\n];\nlet elevations = AuditLogs\n  | where TimeGenerated > ago(lookback)\n  | where OperationName has \"elevated their access to User Access Administrator\" or ActivityDisplayName has \"elevated their access to User Access Administrator\"\n  | where Result =~ \"success\"\n  | project ElevationTime = TimeGenerated, ElevationIngested = coalesce(ingestion_time(), TimeGenerated), Actor = tolower(tostring(InitiatedBy.user.userPrincipalName)), ElevationIP = tostring(InitiatedBy.user.ipAddress)\n  | where isnotempty(Actor);\nlet assignments = AzureActivity\n  | where TimeGenerated > ago(lookback)\n  | where OperationNameValue =~ \"Microsoft.Authorization/roleAssignments/write\"\n  | extend RequestBody = tostring(parse_json(Properties).requestbody)\n  // The role is in the start event and the outcome is in the end event, so group them\n  | summarize AssignmentTime = min(TimeGenerated), AssignmentIngested = max(coalesce(ingestion_time(), TimeGenerated)), Succeeded = countif(ActivityStatusValue in~ (\"Success\", \"Succeeded\")), RequestBody = take_anyif(RequestBody, isnotempty(RequestBody)), AssignmentIP = take_any(CallerIpAddress), AssignmentId = take_any(_ResourceId) by CorrelationId, Actor = tolower(Caller)\n  | where Succeeded > 0\n  | extend RoleId = tolower(extract(@\"(?i)roleDefinitions/([0-9a-f-]{36})\", 1, RequestBody)), GrantedTo = extract(@\"(?i)principalId\\W+([0-9a-f-]{36})\", 1, RequestBody)\n  | join kind=leftouter privilegedRoles on RoleId\n  // Keep assignments whose role could not be read instead of dropping them silently\n  | where isnotempty(RoleName) or isempty(RoleId)\n  | extend RoleName = iff(isempty(RoleId), \"Unknown - check the assignment\", RoleName);\nelevations\n| join kind=inner assignments on Actor\n| where AssignmentTime between (ElevationTime .. (ElevationTime + maxGap))\n// Alert in the run where the second of the two events arrives, whichever that is\n| where max_of(ElevationIngested, AssignmentIngested) > ago(runWindow)\n| summarize ElevationTime = max(ElevationTime), FirstAssignment = min(AssignmentTime), Roles = make_set(RoleName), GrantedTo = make_set(GrantedTo), Assignments = make_set(AssignmentId) by Actor, ElevationIP, AssignmentIP\n| extend AccountName = tostring(split(Actor, \"@\")[0]), AccountUPNSuffix = tostring(split(Actor, \"@\")[1])",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "P1DT2H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "PrivilegeEscalation",
+          "Persistence"
+        ],
+        "techniques": [
+          "T1098"
+        ],
+        "entityMappings": [
+          {
+            "entityType": "Account",
+            "fieldMappings": [
+              {
+                "identifier": "Name",
+                "columnName": "AccountName"
+              },
+              {
+                "identifier": "UPNSuffix",
+                "columnName": "AccountUPNSuffix"
+              }
+            ]
+          },
+          {
+            "entityType": "IP",
+            "fieldMappings": [
+              {
+                "identifier": "Address",
+                "columnName": "AssignmentIP"
+              }
+            ]
+          }
+        ],
+        "incidentConfiguration": {
+          "createIncident": true
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2025-09-01",
+      "scope": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+      "name": "6e2b9d47-3c15-4f8a-9b60-d47a1f5c8e23",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Suspicious inbox rule created from an IP new to the user",
+        "description": "Detects an inbox rule that forwards or hides email, created within 24 hours of a sign-in from the same IP address, when the user has not signed in from that address before.\nAttackers who take over a mailbox use these rules to collect email or hide replies during fraud.",
+        "severity": "High",
+        "enabled": "[parameters('enableRules')]",
+        "query": "let runWindow = 1h;\nlet lookback = 26h;\nlet maxGap = 24h;\nlet baseline = 14d;\nlet mailRules = materialize(OfficeActivity\n  | where TimeGenerated > ago(lookback)\n  | where Operation in~ (\"New-InboxRule\", \"Set-InboxRule\")\n  | where ResultStatus !~ \"False\"\n  | mv-apply P = parse_json(Parameters) on (summarize Settings = make_bag(bag_pack(tostring(P.Name), tostring(P.Value))))\n  | extend ForwardsTo = strcat(tostring(Settings.ForwardTo), tostring(Settings.ForwardAsAttachmentTo), tostring(Settings.RedirectTo))\n  | extend Hides = tostring(Settings.DeleteMessage) =~ \"True\" or tostring(Settings.MoveToFolder) has_any (\"RSS\", \"Archive\", \"Conversation History\", \"Junk\", \"Deleted\")\n  | where isnotempty(ForwardsTo) or Hides\n  // Exchange can add a port to the address, and brackets around IPv6\n  | extend IP = case(ClientIP startswith \"[\", extract(@\"^\\[([^\\]]+)\\]\", 1, ClientIP), ClientIP matches regex @\"^[0-9.]+:[0-9]+$\", tostring(split(ClientIP, \":\")[0]), ClientIP)\n  | project RuleTime = TimeGenerated, RuleIngested = coalesce(ingestion_time(), TimeGenerated), UserKey = tolower(UserId), IP, Operation, ForwardsTo, Hides, Settings);\nlet signIns = SigninLogs\n  | where ResultType == \"0\"\n  | extend UserKey = tolower(UserPrincipalName)\n  | where UserKey in ((mailRules | project UserKey))\n  | project SignInTime = TimeGenerated, SignInIngested = coalesce(ingestion_time(), TimeGenerated), UserKey, IP = IPAddress, Location;\nlet knownIPs = materialize(signIns\n  | where SignInTime between (ago(baseline) .. ago(lookback))\n  | distinct UserKey, IP);\nmailRules\n| join kind=inner (signIns | where SignInTime > ago(lookback)) on UserKey, IP\n| where RuleTime between (SignInTime .. (SignInTime + maxGap))\n// Alert in the run where the second of the two events arrives, whichever that is\n| where max_of(RuleIngested, SignInIngested) > ago(runWindow)\n| join kind=leftanti knownIPs on UserKey, IP\n| extend HasBaseline = UserKey in ((knownIPs | project UserKey))\n| summarize SignInTime = min(SignInTime), RuleTime = max(RuleTime), Operations = make_set(Operation), ForwardsTo = make_set_if(ForwardsTo, isnotempty(ForwardsTo)), HidesMail = max(Hides), Settings = make_set(Settings, 5) by UserKey, IP, Location, HasBaseline\n| extend AccountName = tostring(split(UserKey, \"@\")[0]), AccountUPNSuffix = tostring(split(UserKey, \"@\")[1])",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "P14D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "tactics": [
+          "DefenseEvasion",
+          "Collection"
+        ],
+        "techniques": [
+          "T1564",
+          "T1114"
+        ],
+        "entityMappings": [
+          {
+            "entityType": "Account",
+            "fieldMappings": [
+              {
+                "identifier": "Name",
+                "columnName": "AccountName"
+              },
+              {
+                "identifier": "UPNSuffix",
+                "columnName": "AccountUPNSuffix"
+              }
+            ]
+          },
+          {
+            "entityType": "IP",
+            "fieldMappings": [
+              {
+                "identifier": "Address",
+                "columnName": "IP"
+              }
+            ]
+          }
+        ],
+        "incidentConfiguration": {
+          "createIncident": true
+        }
+      }
+    }
+  ]
+}
