@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions of any size are welcome if they make a rule, a test or a guide more useful. You do not need a Sentinel workspace: the tests run in [Microsoft's Log Analytics demo](https://aka.ms/lademo), which only needs a Microsoft account.
+Contributions of any size are welcome if they make a rule, a test or a guide more useful. You do not need a Sentinel workspace: the tests run in [Microsoft's Log Analytics demo](https://aka.ms/lademo), which needs an account that can sign in to the Azure portal.
 
 ## Pick something
 
